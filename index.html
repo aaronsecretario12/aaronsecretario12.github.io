@@ -1,0 +1,2137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Art as Meme</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --ink: #171510;
+  --cream: #eee5d5;
+  --gold: #c5a477;
+  --muted: #b9ad9a;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'DM Sans', Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--sans);
+}
+
+body { overscroll-behavior: none; }
+button { font: inherit; }
+
+.track {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.track::-webkit-scrollbar { display: none; }
+
+.track.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+
+.panel {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  isolation: isolate;
+  background: #211d18;
+}
+
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      #080706b8 0%,
+      #100d0978 45%,
+      #100e0a45 75%,
+      #080706a0 100%
+    ),
+    linear-gradient(
+      0deg,
+      #080706a8 0%,
+      #100e0a28 50%,
+      #08070665 100%
+    );
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.035);
+  transition: transform 1.2s ease;
+}
+
+.panel.active .scene { transform: scale(1); }
+
+.intro .scene {
+  background-image: url("https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?auto=format&fit=crop&w=2200&q=88");
+}
+
+.reality .scene {
+  background-image: url("https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=2200&q=88");
+}
+
+.listening .scene {
+  background-image: url("https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=88");
+}
+
+.shift .scene {
+  background-image: url("https://images.unsplash.com/photo-1541961017774-22349e4a1262?auto=format&fit=crop&w=2200&q=88");
+}
+
+.dream .scene {
+  background-image: url("https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=2200&q=88");
+}
+
+.end .scene,
+.curatorial .scene,
+.references .scene {
+  background-image: url("https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2200&q=88");
+}
+
+.panel-canvas {
+  position: absolute;
+  width: 1440px;
+  height: 900px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--canvas-scale, 1));
+  transform-origin: center center;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.hud {
+  position: fixed;
+  z-index: 40;
+  top: 22px;
+  left: 6vw;
+  right: 6vw;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: start;
+  gap: 18px;
+  pointer-events: none;
+}
+
+.brand, .counter, .sound-toggle, .now-playing {
+  color: #e8ddcb;
+  font-size: 10px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 12px #000;
+}
+
+.brand {
+  pointer-events: auto;
+  justify-self: start;
+}
+
+.counter {
+  justify-self: center;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: .2em;
+}
+
+.sound-area {
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+  pointer-events: auto;
+}
+
+.sound-toggle {
+  appearance: none;
+  border: 1px solid #c5a47766;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: #16130fbb;
+  color: var(--gold);
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: .16em;
+  cursor: pointer;
+  transition: background .25s, border-color .25s, color .25s;
+}
+
+.sound-toggle:hover,
+.sound-toggle[aria-pressed="true"] {
+  background: #c5a47722;
+  border-color: var(--gold);
+  color: #f0d9b5;
+}
+
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #e5d5bd;
+  font-size: 9px;
+  letter-spacing: .1em;
+}
+
+.now-playing .music-dot {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    #0a0908 0%,
+    transparent 35%,
+    transparent 70%,
+    #0a090855 100%
+  );
+}
+
+.copy {
+  position: absolute;
+  z-index: 3;
+  left: 7%;
+  top: 50%;
+  transform: translateY(-43%);
+  width: 38%;
+  max-width: 620px;
+}
+
+.kicker {
+  margin-bottom: 22px;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: .27em;
+  text-transform: uppercase;
+}
+
+h1, h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  line-height: .88;
+  letter-spacing: -.045em;
+}
+
+h1 { font-size: clamp(65px, 9.5vw, 136px); }
+h1 em, h2 em { color: #d5b98e; font-weight: 300; }
+
+.lede {
+  max-width: 420px;
+  margin-top: 25px;
+  font-family: var(--serif);
+  font-size: 28px;
+  line-height: 1.25;
+  color: #e4d9c8;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 35px;
+  color: #e5d9c8;
+  font-size: 9px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.hint::before {
+  content: "";
+  width: 40px;
+  height: 1px;
+  background: var(--gold);
+}
+
+.exhibit {
+  position: absolute;
+  z-index: 4;
+  display: block;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--cream);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .4s ease, filter .4s ease;
+  filter: drop-shadow(0 12px 20px #0009);
+}
+
+.exhibit:hover {
+  transform: translateY(-7px);
+  filter: drop-shadow(0 18px 30px #000);
+}
+
+.exhibit .art {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  background: #21170e;
+  border: 7px solid #8b663c;
+  outline: 1px solid #d3b47c88;
+  box-shadow: 0 12px 35px #000b;
+}
+
+.exhibit img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(.8);
+  transition: transform .7s ease, filter .5s ease;
+}
+
+.exhibit:hover img {
+  transform: scale(1.06);
+  filter: saturate(1.15);
+}
+
+.exhibit .tag {
+  display: block;
+  margin-top: 11px;
+  color: #e9d9bf;
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.exhibit .sub {
+  display: block;
+  margin-top: 4px;
+  color: #cbb99e;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+.e1 { right: 15%; top: 15%; width: 230px; }
+.e1 .art { height: 290px; }
+.e2 { right: 39%; bottom: 10%; width: 173px; }
+.e2 .art { height: 230px; border-width: 5px; }
+.e3 { right: 7%; bottom: 13%; width: 187px; }
+.e3 .art { height: 259px; border-width: 5px; }
+.e4 { right: 35%; top: 12%; width: 144px; }
+.e4 .art { height: 202px; border-width: 4px; }
+
+.room-copy {
+  position: absolute;
+  z-index: 3;
+  left: 8%;
+  bottom: 13%;
+  width: 42%;
+  max-width: 500px;
+}
+
+.room-index {
+  margin-bottom: 18px;
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: .25em;
+}
+
+.room-copy h2 { font-size: 115px; }
+
+.room-copy p {
+  max-width: 390px;
+  margin-top: 20px;
+  color: #e1d4c1;
+  font-family: var(--serif);
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.room-art {
+  position: absolute;
+  right: 12%;
+  top: 15%;
+  width: 430px;
+  height: 65%;
+  overflow: hidden;
+  border: 9px solid #8d6b43;
+  outline: 1px solid #d3b47c88;
+  box-shadow: 0 20px 65px #000b;
+}
+
+.room-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.next-label {
+  position: absolute;
+  z-index: 4;
+  right: 30px;
+  bottom: 28px;
+  color: #e7d8c3;
+  font-size: 9px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.listening-content {
+  position: absolute;
+  z-index: 4;
+  left: 9%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 470px;
+}
+
+.listening-content h2 { font-size: 105px; }
+
+.listening-intro {
+  max-width: 420px;
+  margin-top: 20px;
+  color: #e1d4c1;
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.music-player {
+  margin-top: 30px;
+  padding: 25px;
+  width: 430px;
+  border: 1px solid #c5a47788;
+  background: #171510e8;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 15px 45px #0008;
+}
+
+.player-label, .track-selector label {
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: .2em;
+}
+
+.track-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.track-art {
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--serif);
+  font-size: 30px;
+  background: #29231d;
+}
+
+.track-details {
+  color: var(--cream);
+  font-family: var(--serif);
+  font-size: 24px;
+}
+
+.track-details small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.player-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 25px;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-progress input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.player-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 25px;
+  margin: 20px 0;
+}
+
+.player-controls button {
+  border: none;
+  background: transparent;
+  color: var(--cream);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.player-controls .play-button {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  color: var(--gold);
+  font-size: 17px;
+}
+
+.player-controls button:hover { color: var(--gold); }
+
+.track-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.track-selector select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #8b7658;
+  background: #29231d;
+  color: var(--cream);
+  font: 12px var(--sans);
+  cursor: pointer;
+}
+
+.listening-note {
+  margin-top: 20px;
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: .2em;
+}
+
+.nav-arrows {
+  position: fixed;
+  z-index: 35;
+  top: 50%;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.nav-arrows button {
+  width: 58px;
+  height: 58px;
+  border: 1px solid #d8c8ad88;
+  border-radius: 50%;
+  background: #16130fbb;
+  color: var(--cream);
+  font-family: var(--serif);
+  font-size: 25px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  transition: background .3s, color .3s, transform .3s;
+}
+
+.nav-arrows button:hover {
+  background: var(--gold);
+  color: var(--ink);
+  transform: scale(1.08);
+}
+
+.overlay-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: #eee5d533;
+  overflow: hidden;
+  box-shadow: 0 1px 12px #0008;
+}
+
+.progress-fill {
+  display: block;
+  width: 12.5%;
+  height: 100%;
+  background: linear-gradient(90deg, #9f8055, #e0c397);
+  transition: width .65s cubic-bezier(.22,.61,.36,1);
+  box-shadow: 0 0 10px #c5a47788;
+}
+
+.exhibit-modal {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background: #100e0bf2;
+  backdrop-filter: blur(14px);
+}
+
+.exhibit-modal.open {
+  display: flex;
+  animation: fade .3s ease;
+}
+
+.modal-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  width: min(1050px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+  border: 1px solid #b99b6c66;
+  background: #1d1913;
+  box-shadow: 0 30px 100px #000;
+}
+
+.modal-image {
+  min-height: 420px;
+  background: #100e0b;
+}
+
+.modal-image img, .modal-image video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  object-fit: contain;
+  background: #080706;
+}
+
+.modal-image video[hidden],
+.modal-image img[hidden] { display: none; }
+
+.modal-copy {
+  padding: 65px;
+  align-self: center;
+}
+
+.modal-meta {
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.modal-copy h2 {
+  margin: 15px 0 20px;
+  font-size: 78px;
+}
+
+.modal-copy p {
+  color: #d4c7b3;
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+.close {
+  position: absolute;
+  z-index: 5;
+  top: 18px;
+  right: 18px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #c5a47788;
+  border-radius: 50%;
+  background: #171510;
+  color: var(--cream);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+#reflection {
+  width: min(520px, calc(100% - 32px));
+  max-width: 520px;
+  border: 1px solid #b99b6c;
+  padding: 30px;
+  background: #1d1913;
+  color: var(--cream);
+}
+
+#reflection::backdrop {
+  background: #100e0bf2;
+  backdrop-filter: blur(12px);
+}
+
+#reflection h2 {
+  margin: 14px 0;
+  font-size: 48px;
+}
+
+#reflection p {
+  margin-bottom: 20px;
+  color: #d4c7b3;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+#reflection textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid #76644c;
+  background: #29231d;
+  color: var(--cream);
+  font: 17px var(--serif);
+}
+
+.reflection-button {
+  margin-top: 15px;
+  padding: 10px 18px;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--cream);
+  cursor: pointer;
+}
+
+/* CURATORIAL NOTE */
+
+.curatorial-layout {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 34% 66%;
+  align-items: center;
+  padding: 100px 95px;
+}
+
+.curatorial-heading {
+  padding-right: 45px;
+}
+
+.curatorial-heading h2 {
+  font-size: 112px;
+  line-height: .9;
+}
+
+.curatorial-heading p {
+  margin-top: 25px;
+  color: #d4c7b3;
+  font-family: var(--serif);
+  font-size: 23px;
+  line-height: 1.35;
+}
+
+.curatorial-heading .note-decoration {
+  margin-top: 35px;
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.curatorial-text {
+  height: 100%;
+  max-height: 690px;
+  padding: 5px 0 5px 42px;
+  border-left: 1px solid #c5a47777;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  column-count: 2;
+  column-gap: 30px;
+  column-rule: 1px solid #c5a47733;
+}
+
+.curatorial-text::-webkit-scrollbar {
+  display: none;
+}
+
+.curatorial-text p {
+  margin-bottom: 20px;
+  color: #e1d4c1;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.48;
+  break-inside: avoid;
+}
+
+.curatorial-text .note-label {
+  display: block;
+  margin-bottom: 17px;
+  color: var(--gold);
+  font-family: var(--sans);
+  font-size: 9px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+
+/* REFERENCES */
+
+.references-copy {
+  position: absolute;
+  z-index: 3;
+  left: 7%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34%;
+}
+
+.references-copy h2 {
+  font-size: 100px;
+}
+
+.references-copy p {
+  max-width: 390px;
+  margin-top: 22px;
+  color: #e1d4c1;
+  font-family: var(--serif);
+  font-size: 23px;
+  line-height: 1.35;
+}
+
+.references-panel {
+  position: absolute;
+  z-index: 4;
+  top: 15%;
+  right: 7%;
+  width: 48%;
+  height: 70%;
+  padding: 28px 32px;
+  border: 1px solid #c5a47788;
+  background: #171510d9;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 65px #0009;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.references-panel::-webkit-scrollbar { display: none; }
+
+.reference-group + .reference-group {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #c5a47755;
+}
+
+.reference-group h3 {
+  margin-bottom: 12px;
+  color: var(--gold);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+
+.reference-group a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 9px 0;
+  color: #e6d9c6;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.25;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #c5a47755;
+  transition: color .25s, border-color .25s;
+}
+
+.reference-group a:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.reference-note {
+  margin-top: 15px;
+  color: #b9ad9a;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: .04em;
+}
+
+.orientation-gate {
+  display: none;
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    #3b3022 0%,
+    #171510 62%,
+    #0c0b09 100%
+  );
+  text-align: center;
+}
+
+.orientation-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(430px, 100%);
+}
+
+.rotate-icon {
+  width: 75px;
+  height: 75px;
+  margin-bottom: 28px;
+  color: var(--gold);
+}
+
+.rotate-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.orientation-card h2 { font-size: 72px; }
+
+.orientation-card p {
+  max-width: 340px;
+  margin: 22px 0 30px;
+  color: #d4c7b3;
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.orientation-line {
+  color: var(--gold);
+  font-size: 8px;
+  letter-spacing: .24em;
+}
+
+@media (max-width: 700px) and (orientation: portrait) and (pointer: coarse) {
+  .orientation-gate { display: flex; }
+}
+
+@media (max-width: 700px) {
+  .hud {
+    left: 18px;
+    right: 18px;
+    top: 14px;
+    gap: 6px;
+  }
+
+  .brand, .counter, .sound-toggle, .now-playing {
+    font-size: 8px;
+    letter-spacing: .08em;
+  }
+
+  .brand { max-width: 100px; }
+
+  .counter {
+    font-size: 9px;
+  }
+
+  .sound-area {
+    gap: 6px;
+  }
+
+  .now-playing {
+    max-width: 115px;
+    font-size: 7px;
+  }
+
+  .sound-toggle {
+    padding: 7px 9px;
+  }
+
+  .nav-arrows { padding: 0 12px; }
+
+  .nav-arrows button {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .listening-content {
+    left: 8%;
+    width: 84%;
+  }
+
+  .listening-content h2 { font-size: 65px; }
+
+  .listening-intro { font-size: 18px; }
+
+  .music-player {
+    width: 100%;
+    padding: 18px;
+  }
+
+  .exhibit-modal { padding: 14px; }
+
+  .modal-inner {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+  }
+
+  .modal-image {
+    width: 100%;
+    height: 30dvh;
+    min-height: 0;
+    flex: 0 0 auto;
+  }
+
+  .modal-image img, .modal-image video {
+    width: 100%;
+    height: 30dvh;
+    min-height: 0;
+    object-fit: contain;
+  }
+
+  .modal-copy {
+    padding: 22px 20px 25px;
+    align-self: stretch;
+  }
+
+  .modal-copy h2 {
+    font-size: 48px;
+    margin: 12px 0 14px;
+  }
+
+  .modal-copy p {
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  .close {
+    top: 20px;
+    right: 20px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .references-copy {
+    left: 8%;
+    top: 12%;
+    transform: none;
+    width: 80%;
+  }
+
+  .references-copy h2 {
+    font-size: 65px;
+  }
+
+  .references-copy p {
+    margin-top: 12px;
+    font-size: 17px;
+  }
+
+  .references-panel {
+    top: 39%;
+    left: 8%;
+    right: auto;
+    width: 84%;
+    height: 49%;
+    padding: 18px;
+  }
+
+  .reference-group a {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 500px) {
+  .modal-inner { max-width: 650px; }
+
+  .modal-image,
+  .modal-image img,
+  .modal-image video { height: 25dvh; }
+
+  .modal-copy { padding: 15px 22px; }
+}
+
+.modal-inner, .exhibit-modal, #reflection {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.modal-inner::-webkit-scrollbar,
+.exhibit-modal::-webkit-scrollbar,
+#reflection::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="orientation-gate">
+  <div class="orientation-card">
+    <div class="rotate-icon">
+      <svg viewBox="0 0 100 100">
+        <rect x="32" y="13" width="36" height="62" rx="5"></rect>
+        <path d="M23 38a31 31 0 0 1 54-12"></path>
+        <path d="M76 15l2 12-12-1"></path>
+        <path d="M77 62a31 31 0 0 1-54 12"></path>
+        <path d="M24 85l-2-12 12 1"></path>
+      </svg>
+    </div>
+
+    <div class="kicker">A LITTLE SOMETHING BEFORE YOU SCROLL</div>
+
+    <h2>Turn your<br><em>world sideways.</em></h2>
+
+    <p>
+      This exhibition was designed as a wide,
+      continuous gallery. Rotate your phone to
+      landscape mode for the intended experience.
+    </p>
+
+    <div class="orientation-line">THE MEMEVERSE AWAITS</div>
+  </div>
+</div>
+
+<div class="overlay-canvas" id="overlayCanvas">
+  <div class="progress-track"
+       role="progressbar"
+       aria-label="Exhibition progress"
+       aria-valuemin="1"
+       aria-valuemax="8"
+       aria-valuenow="1">
+    <span class="progress-fill" id="progressFill"></span>
+  </div>
+
+  <header class="hud">
+    <div class="brand">Art as Meme</div>
+
+    <div class="counter" id="counter">01 / 08</div>
+
+    <div class="sound-area">
+      <button class="sound-toggle"
+              id="soundToggle"
+              type="button"
+              aria-pressed="false"
+              aria-label="Turn music on">
+        ♪ SOUND OFF
+      </button>
+
+      <div class="now-playing" id="nowPlaying">
+        <span class="music-dot">♫</span>
+        <span id="nowPlayingText">Swan Lake · Paused</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav-arrows">
+    <button id="prev" aria-label="Previous room">←</button>
+    <button id="next" aria-label="Next room">→</button>
+  </div>
+</div>
+
+<main class="track" id="track">
+
+  <section class="panel intro active">
+    <div class="scene"></div>
+
+    <div class="copy">
+      <div class="kicker">AARON SECRETARIO · ARTS 1</div>
+
+      <h1>Art as<br><em>meme.</em></h1>
+
+      <p class="lede">What if a joke could say more than words ever could?</p>
+
+      <div class="hint">
+        Enter the memeverse · Select an artwork to explore
+      </div>
+    </div>
+
+    <button class="exhibit e1" data-exhibit="painting">
+      <span class="art">
+        <img src="https://i.pinimg.com/736x/7e/6f/1b/7e6f1b1a569fc9a0ab84474b624b5c08.jpg" alt="Classical painting">
+      </span>
+      <span class="tag">01 · Visual Memes</span>
+      <span class="sub">A picture, a thousand meanings</span>
+    </button>
+
+    <button class="exhibit e2" data-exhibit="writing">
+      <span class="art">
+        <img src="https://i.pinimg.com/1200x/e3/0e/ca/e30ecadc908b8fad1e3163b7a679013d.jpg" alt="Writing and literature">
+      </span>
+      <span class="tag">02 · Caption Culture</span>
+      <span class="sub">When words become the punchline</span>
+    </button>
+
+    <button class="exhibit e3" data-exhibit="photography">
+      <span class="art">
+        <img src="https://i.pinimg.com/736x/20/ec/44/20ec445ed3d3a6b9a678a82f577ec78e.jpg" alt="Photography exhibition">
+      </span>
+      <span class="tag">03 · Image Macros</span>
+      <span class="sub">The art of the remix</span>
+    </button>
+
+    <button class="exhibit e4" data-exhibit="film">
+      <span class="art">
+        <img src="https://i.pinimg.com/736x/be/d9/a2/bed9a2bcb34d14c1e45dd7f33ab0812a.jpg" alt="Cinema">
+      </span>
+      <span class="tag">04 · Video Memes</span>
+      <span class="sub">Humor in motion</span>
+    </button>
+  </section>
+
+  <section class="panel reality">
+    <div class="scene"></div>
+
+    <div class="room-copy">
+      <div class="room-index">ACT I · THE EVERYDAY</div>
+
+      <h2>So<br><em>relatable.</em></h2>
+
+      <p>
+        Memes often begin with the simplest things:
+        everyday struggles, shared experiences, and
+        little moments that make us say, "That's so me."
+        They turn ordinary life into something people
+        can laugh about together.
+      </p>
+    </div>
+
+    <div class="room-art">
+      <img src="https://i.pinimg.com/736x/a3/24/af/a324af8ee140a79fadd3049560f267ac.jpg" alt="Painting">
+    </div>
+
+    <div class="next-label">Continue into the remix →</div>
+  </section>
+
+  <section class="panel listening">
+    <div class="scene"></div>
+
+    <div class="listening-content">
+      <div class="room-index">INTERLUDE</div>
+
+      <h2>Music<br><em>room</em></h2>
+
+      <p class="listening-intro">
+        Stop for a while and CHOOSE
+        what song fits your vibe
+      </p>
+
+      <div class="music-player">
+        <div class="player-label">NOW PLAYING</div>
+
+        <div class="track-info">
+          <div class="track-art">♫</div>
+
+          <div class="track-details">
+            <div id="trackTitle">Swan Lake</div>
+            <small id="trackArtist">Pyotr Ilyich Tchaikovsky</small>
+          </div>
+        </div>
+
+        <div class="player-progress">
+          <span id="currentTime">0:00</span>
+          <input type="range" id="musicProgress"
+                 min="0" max="100" value="0"
+                 aria-label="Music progress">
+          <span id="duration">0:00</span>
+        </div>
+
+        <div class="player-controls">
+          <button id="previousTrack" aria-label="Previous track">|◀</button>
+          <button id="playTrack" class="play-button" aria-label="Play music">▶</button>
+          <button id="nextTrack" aria-label="Next track">▶|</button>
+        </div>
+
+        <div class="track-selector">
+          <label for="trackSelect">CHOOSE YOUR SOUND</label>
+          <select id="trackSelect">
+            <option value="0">01 — Swan Lake</option>
+            <option value="1">02 — Claire de Lune</option>
+            <option value="2">03 — Gymnopédie</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="listening-note">SOME SOUNDS SPEAK LOUDER THAN WORDS</div>
+    </div>
+
+    <div class="next-label">Continue into the remix →</div>
+  </section>
+
+  <section class="panel shift">
+    <div class="scene"></div>
+
+    <div class="room-copy">
+      <div class="room-index">ACT II · THE REMIX</div>
+
+      <h2>Same<br><em>image.</em></h2>
+
+      <p>
+        A familiar image can take on a completely
+        different meaning when placed in a new context.
+        Through editing, captions, and reinterpretation,
+        people transform existing works into something
+        unexpected. This is where a simple image becomes
+        a shared creative expression.
+      </p>
+    </div>
+
+    <div class="room-art">
+      <img src="https://i.pinimg.com/736x/77/eb/65/77eb65d2998a6ab8a44226ea94d2b591.jpg" alt="Contemporary artwork">
+    </div>
+
+    <div class="next-label">Continue beyond the joke →</div>
+  </section>
+
+  <section class="panel dream">
+    <div class="scene"></div>
+
+    <div class="room-copy">
+      <div class="room-index">ACT III · BEYOND THE JOKE</div>
+
+      <h2>More than<br><em>funny.</em></h2>
+
+      <p>
+        Beneath the humor, memes can carry opinions,
+        criticize social issues, challenge expectations,
+        and express emotions that are difficult to put
+        into words. Sometimes, laughter becomes a way
+        of making a serious point.
+      </p>
+    </div>
+
+    <div class="room-art">
+      <img src="https://i.pinimg.com/736x/d9/68/82/d96882fab60693b3c2dadcee6c40fc36.jpg" alt="Dreamlike landscape">
+    </div>
+
+    <div class="next-label">Continue to the reflection →</div>
+  </section>
+
+  <section class="panel end">
+    <div class="scene"></div>
+
+    <div class="room-copy">
+      <div class="room-index">THE FINAL ROOM · A DIFFERENT PERSPECTIVE</div>
+
+      <h2>What's<br><em>the point?</em></h2>
+
+      <p>
+        Memes may be temporary, but the ideas behind
+        them can leave an impression. They reflect the
+        humor, frustrations, beliefs, and creativity of
+        the people who make and share them. Perhaps
+        art is not always found in galleries. Sometimes,
+        it is found in the things we pass around.
+      </p>
+
+      <div class="hint" id="openReflection" style="cursor:pointer">
+        Share your perspective
+      </div>
+    </div>
+
+    <div class="next-label">Continue to the curatorial note →</div>
+  </section>
+
+  <!-- CURATORIAL NOTE ROOM -->
+
+  <section class="panel curatorial">
+    <div class="scene"></div>
+
+    <div class="curatorial-layout">
+
+      <div class="curatorial-heading">
+        <div class="room-index">THE EXHIBITION · CURATORIAL STATEMENT</div>
+
+        <h2>Behind<br>the<br><em>meme.</em></h2>
+
+        <p>
+          Every exhibition begins with an idea.
+          This is the thought behind ours.
+        </p>
+
+        <div class="note-decoration">
+          ART AS MEME · CURATORIAL NOTE
+        </div>
+      </div>
+
+      <div class="curatorial-text">
+
+        <span class="note-label">ART AS MEME · CURATORIAL NOTE</span>
+
+        <p>
+          Art as Meme looks at memes as art and cultural expression. Memes can be more than just a joke or an internet trend. They are able to share experiences, they are able to mirror everyday life and they provide people with a means to react to the world around them. Moments can be expressed in a creative way using images, captions and video formats; they can be funny, emotion provoking, critical and meaningful. The concept of this exhibition is that memes are not just online entertainment, but a visual language created by the people who are creating and sharing it.
+        </p>
+
+        <p>
+          The exhibition is divided into aspects of meme culture. Visual Memes is presented using the slogan: A picture, a thousand meanings, and discusses the various ways in which an image can communicate a thought or emotion that many people understand. Words become the punch line of the image" is the theme of Caption Culture, which shows how text alters the meaning of the image and changes the situation to a joke. The art of the remix, Image Macros shows how people use and re-interpret images to include their own thoughts, edit and caption them. Video Memes, “Humor in motion”, highlights moving images, sounds and trends that circulate in online communities. These sections demonstrate that there is no single format for memes, but rather the interaction of images, words, sounds, and shared references, and how these combine to create something creative.
+        </p>
+
+        <p>
+          My curatorial experience is that memes can be a meaningful form of expression because they represent the experience and attitudes of those that create them. Their humour is frequently based on recognition: viewers know what they are seeing, as they've seen something like it before. Meanwhile, memes can ask questions about, comment on, or jocularly poke fun at daily society. Meanings may also be changed as people remix and circulate them.
+        </p>
+
+        <p>
+          Art as Meme brings these forms together, encouraging viewers to consider something more than a joke, or a common fad. It invites them to think about what each remix is, what is being experienced and what messages can be conveyed through internet culture. Overall, the exhibition offers a new perspective on memes as a participatory, interpretive, and interpersonal art form that is created by viewers.
+        </p>
+
+      </div>
+    </div>
+
+    <div class="next-label">Continue to the references →</div>
+  </section>
+
+  <!-- REFERENCES ROOM -->
+
+  <section class="panel references">
+    <div class="scene"></div>
+
+    <div class="references-copy">
+      <div class="room-index">BEHIND THE EXHIBITION · SOURCES</div>
+
+      <h2>Credits<br><em>& traces.</em></h2>
+
+      <p>
+        Every image, reference, and shared piece of media
+        leaves a trace behind. Here are the sources that
+        helped bring this little corner of the memeverse
+        to life.
+      </p>
+
+      <div class="hint">Thank you for visiting</div>
+    </div>
+
+    <div class="references-panel">
+
+      <div class="reference-group">
+        <h3>01 · Exhibition imagery</h3>
+
+        <a href="https://i.pinimg.com/736x/7e/6f/1b/7e6f1b1a569fc9a0ab84474b624b5c08.jpg" target="_blank" rel="noopener noreferrer">Visual Memes · Entrance artwork</a>
+
+        <a href="https://i.pinimg.com/1200x/e3/0e/ca/e30ecadc908b8fad1e3163b7a679013d.jpg" target="_blank" rel="noopener noreferrer">Caption Culture · Entrance artwork</a>
+
+        <a href="https://i.pinimg.com/736x/20/ec/44/20ec445ed3d3a6b9a678a82f577ec78e.jpg" target="_blank" rel="noopener noreferrer">Image Macros · Entrance artwork</a>
+
+        <a href="https://i.pinimg.com/736x/be/d9/a2/bed9a2bcb34d14c1e45dd7f33ab0812a.jpg" target="_blank" rel="noopener noreferrer">Video Memes · Entrance artwork</a>
+
+        <a href="https://i.pinimg.com/736x/a3/24/af/a324af8ee140a79fadd3049560f267ac.jpg" target="_blank" rel="noopener noreferrer">The Everyday · Room artwork</a>
+
+        <a href="https://i.pinimg.com/736x/77/eb/65/77eb65d2998a6ab8a44226ea94d2b591.jpg" target="_blank" rel="noopener noreferrer">The Remix · Room artwork</a>
+
+        <a href="https://i.pinimg.com/736x/d9/68/82/d96882fab60693b3c2dadcee6c40fc36.jpg" target="_blank" rel="noopener noreferrer">Beyond the Joke · Room artwork</a>
+      </div>
+
+      <div class="reference-group">
+        <h3>02 · Gallery backgrounds</h3>
+
+        <a href="https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?auto=format&fit=crop&w=2200&q=88" target="_blank" rel="noopener noreferrer">Entrance · Unsplash</a>
+
+        <a href="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=2200&q=88" target="_blank" rel="noopener noreferrer">The Everyday · Unsplash</a>
+
+        <a href="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=88" target="_blank" rel="noopener noreferrer">Listening Room · Unsplash</a>
+
+        <a href="https://images.unsplash.com/photo-1541961017774-22349e4a1262?auto=format&fit=crop&w=2200&q=88" target="_blank" rel="noopener noreferrer">The Remix · Unsplash</a>
+
+        <a href="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=2200&q=88" target="_blank" rel="noopener noreferrer">Beyond the Joke · Unsplash</a>
+
+        <a href="https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2200&q=88" target="_blank" rel="noopener noreferrer">Final Rooms · Unsplash</a>
+      </div>
+
+      <div class="reference-group">
+        <h3>03 · Featured video</h3>
+
+        <a href="https://www.instagram.com/p/DNk20JOI6-7/" target="_blank" rel="noopener noreferrer">Meme Video · Instagram</a>
+
+        <p class="reference-note">
+          The film exhibit also uses the local project file
+          <strong>film-preview.mp4</strong>.
+        </p>
+      </div>
+
+      <div class="reference-group">
+        <h3>04 · Audio</h3>
+
+        <p class="reference-note">
+          Music files used in the listening room:
+          swan-lake.ogg, lune.ogg, and gym.ogg.
+        </p>
+      </div>
+
+    </div>
+
+    <div class="next-label">End of exhibition · Return to the beginning ↻</div>
+  </section>
+
+</main>
+
+<div class="exhibit-modal" id="exhibitModal">
+  <button class="close" id="closeModal" aria-label="Close exhibit">×</button>
+
+  <div class="modal-inner">
+    <div class="modal-image">
+      <img id="modalImage" src="" alt="">
+
+      <video id="modalVideo" controls playsinline preload="metadata" hidden>
+        <source src="film-preview.mp4" type="video/mp4">
+        Your browser does not support video playback.
+      </video>
+    </div>
+
+    <div class="modal-copy">
+      <div class="modal-meta" id="modalMeta">EXHIBIT</div>
+      <h2 id="modalTitle">The exhibit</h2>
+      <p id="modalDescription"></p>
+
+      <div class="modal-meta" style="margin-top:28px">
+        A question to consider
+      </div>
+
+      <p id="modalQuestion" style="font-size:18px;margin-top:10px"></p>
+    </div>
+  </div>
+</div>
+
+<dialog id="reflection">
+  <form method="dialog">
+    <div class="modal-meta">VISITOR'S REFLECTION</div>
+
+    <h2>What's your take?</h2>
+
+    <p>
+      After exploring this exhibition, do you see
+      memes differently? Can something made for
+      entertainment also be considered art?
+    </p>
+
+    <textarea placeholder="Share your thoughts..."
+              aria-label="Your reflection"></textarea>
+
+    <button class="reflection-button">Close reflection</button>
+  </form>
+</dialog>
+
+<script>
+const soundToggle = document.getElementById("soundToggle");
+const modalVideo = document.getElementById("modalVideo");
+const music = new Audio();
+
+music.volume = 0.35;
+
+const tracks = [
+  {
+    title: "Swan Lake",
+    artist: "Pyotr Ilyich Tchaikovsky",
+    file: "swan-lake.ogg"
+  },
+  {
+    title: "Claire de Lune",
+    artist: "Claude Debussy",
+    file: "lune.ogg"
+  },
+  {
+    title: "Gymnopédie",
+    artist: "Erik Satie",
+    file: "gym.ogg"
+  }
+];
+
+let selectedTrack = 0;
+let musicWasPlaying = false;
+
+const trackTitle = document.getElementById("trackTitle");
+const trackArtist = document.getElementById("trackArtist");
+const trackSelect = document.getElementById("trackSelect");
+const playTrack = document.getElementById("playTrack");
+const musicProgress = document.getElementById("musicProgress");
+const currentTime = document.getElementById("currentTime");
+const duration = document.getElementById("duration");
+const nowPlayingText = document.getElementById("nowPlayingText");
+
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds)) return "0:00";
+
+  const minutes = Math.floor(seconds / 60);
+  const remaining = Math.floor(seconds % 60);
+
+  return `${minutes}:${String(remaining).padStart(2, "0")}`;
+}
+
+function updateSoundButton() {
+  const playing = !music.paused;
+
+  soundToggle.textContent = playing ? "♪ SOUND ON" : "♪ SOUND OFF";
+  soundToggle.setAttribute("aria-pressed", String(playing));
+  soundToggle.setAttribute(
+    "aria-label",
+    playing ? "Turn music off" : "Turn music on"
+  );
+
+  nowPlayingText.textContent =
+    tracks[selectedTrack].title + (playing ? " · Playing" : " · Paused");
+}
+
+function updatePlayButton() {
+  playTrack.textContent = music.paused ? "▶" : "Ⅱ";
+
+  playTrack.setAttribute(
+    "aria-label",
+    music.paused ? "Play music" : "Pause music"
+  );
+
+  updateSoundButton();
+}
+
+function loadTrack(index, autoplay = false) {
+  selectedTrack = (index + tracks.length) % tracks.length;
+
+  const selected = tracks[selectedTrack];
+
+  music.pause();
+  music.src = selected.file;
+  music.load();
+
+  trackTitle.textContent = selected.title;
+  trackArtist.textContent = selected.artist;
+  trackSelect.value = String(selectedTrack);
+
+  musicProgress.value = 0;
+  currentTime.textContent = "0:00";
+  duration.textContent = "0:00";
+
+  updatePlayButton();
+
+  if (autoplay) playMusic();
+}
+
+async function playMusic() {
+  if (!modalVideo.paused && !modalVideo.ended) return;
+
+  try {
+    await music.play();
+  } catch (error) {
+    console.warn("Music could not play:", error);
+  }
+
+  updatePlayButton();
+}
+
+function pauseMusic() {
+  music.pause();
+  updatePlayButton();
+}
+
+playTrack.addEventListener("click", () => {
+  if (music.paused) playMusic();
+  else pauseMusic();
+});
+
+soundToggle.addEventListener("click", () => {
+  if (music.paused) playMusic();
+  else pauseMusic();
+});
+
+document.getElementById("previousTrack").addEventListener(
+  "click",
+  () => loadTrack(selectedTrack - 1, true)
+);
+
+document.getElementById("nextTrack").addEventListener(
+  "click",
+  () => loadTrack(selectedTrack + 1, true)
+);
+
+trackSelect.addEventListener("change", () => {
+  loadTrack(Number(trackSelect.value), true);
+});
+
+music.addEventListener("timeupdate", () => {
+  if (!Number.isFinite(music.duration)) return;
+
+  musicProgress.value = (music.currentTime / music.duration) * 100;
+  currentTime.textContent = formatTime(music.currentTime);
+  duration.textContent = formatTime(music.duration);
+});
+
+music.addEventListener("loadedmetadata", () => {
+  duration.textContent = formatTime(music.duration);
+});
+
+musicProgress.addEventListener("input", () => {
+  if (Number.isFinite(music.duration)) {
+    music.currentTime =
+      (Number(musicProgress.value) / 100) * music.duration;
+  }
+});
+
+music.addEventListener("play", updatePlayButton);
+music.addEventListener("pause", updatePlayButton);
+
+music.addEventListener("ended", () => {
+  loadTrack(selectedTrack + 1, true);
+});
+
+modalVideo.addEventListener("play", () => {
+  musicWasPlaying = !music.paused;
+
+  if (musicWasPlaying) music.pause();
+});
+
+function resumeMusicAfterFilm() {
+  if (musicWasPlaying) {
+    musicWasPlaying = false;
+    playMusic();
+  }
+}
+
+modalVideo.addEventListener("pause", resumeMusicAfterFilm);
+modalVideo.addEventListener("ended", resumeMusicAfterFilm);
+
+loadTrack(0);
+
+const trackElement = document.getElementById("track");
+const panels = [...document.querySelectorAll(".panel")];
+
+function sizeGalleryCanvases() {
+  const scale = Math.min(
+    window.innerWidth / 1440,
+    window.innerHeight / 900
+  );
+
+  document.documentElement.style.setProperty(
+    "--canvas-scale",
+    String(scale)
+  );
+
+  panels.forEach(panel => {
+    let canvas = panel.querySelector(":scope > .panel-canvas");
+
+    if (!canvas) {
+      canvas = document.createElement("div");
+      canvas.className = "panel-canvas";
+
+      [...panel.children].forEach(child => {
+        if (!child.classList.contains("scene")) {
+          canvas.appendChild(child);
+        }
+      });
+
+      panel.appendChild(canvas);
+    }
+  });
+}
+
+sizeGalleryCanvases();
+
+window.addEventListener("resize", sizeGalleryCanvases, { passive: true });
+
+const progressFill = document.getElementById("progressFill");
+const progressTrack = document.querySelector(".progress-track");
+const counter = document.getElementById("counter");
+
+let current = 0;
+let scrollTimer;
+
+function updateRoom(index) {
+  current = index;
+
+  counter.textContent =
+    String(current + 1).padStart(2, "0") +
+    " / " +
+    String(panels.length).padStart(2, "0");
+
+  progressFill.style.width =
+    `${((current + 1) / panels.length) * 100}%`;
+
+  progressTrack.setAttribute("aria-valuemax", String(panels.length));
+  progressTrack.setAttribute("aria-valuenow", String(current + 1));
+
+  panels.forEach((panel, i) => {
+    panel.classList.toggle("active", i === current);
+  });
+}
+
+function goTo(index) {
+  const nextIndex = (index + panels.length) % panels.length;
+
+  current = nextIndex;
+  updateRoom(current);
+
+  trackElement.scrollTo({
+    left: panels[current].offsetLeft,
+    behavior: "smooth"
+  });
+}
+
+document.getElementById("prev").addEventListener(
+  "click",
+  () => goTo(current - 1)
+);
+
+document.getElementById("next").addEventListener(
+  "click",
+  () => goTo(current + 1)
+);
+
+trackElement.addEventListener("scroll", () => {
+  clearTimeout(scrollTimer);
+
+  scrollTimer = setTimeout(() => {
+    if (isDragging) return;
+
+    let nearest = 0;
+    let smallestDistance = Infinity;
+
+    panels.forEach((panel, i) => {
+      const distance = Math.abs(panel.offsetLeft - trackElement.scrollLeft);
+
+      if (distance < smallestDistance) {
+        smallestDistance = distance;
+        nearest = i;
+      }
+    });
+
+    updateRoom(nearest);
+  }, 130);
+}, { passive: true });
+
+let wheelLocked = false;
+let wheelAccumulator = 0;
+let wheelResetTimer;
+
+trackElement.addEventListener("wheel", event => {
+  if (event.ctrlKey || event.metaKey) return;
+
+  event.preventDefault();
+  if (wheelLocked) return;
+
+  const movement =
+    Math.abs(event.deltaY) > Math.abs(event.deltaX)
+      ? event.deltaY
+      : event.deltaX;
+
+  wheelAccumulator += movement;
+
+  clearTimeout(wheelResetTimer);
+
+  wheelResetTimer = setTimeout(() => {
+    if (Math.abs(wheelAccumulator) >= 20 && !wheelLocked) {
+      const direction = wheelAccumulator > 0 ? 1 : -1;
+
+      wheelAccumulator = 0;
+      wheelLocked = true;
+
+      goTo(current + direction);
+
+      setTimeout(() => {
+        wheelLocked = false;
+      }, 850);
+    } else {
+      wheelAccumulator = 0;
+    }
+  }, 100);
+}, { passive: false });
+
+let isDragging = false;
+let startX = 0;
+let startScroll = 0;
+let dragDistance = 0;
+let dragPointer = null;
+let suppressClick = false;
+
+trackElement.addEventListener("pointerdown", event => {
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+
+  if (event.target.closest("button, a, input, textarea, video, select")) {
+    return;
+  }
+
+  isDragging = true;
+  dragPointer = event.pointerId;
+  startX = event.clientX;
+  startScroll = trackElement.scrollLeft;
+  dragDistance = 0;
+
+  trackElement.classList.add("dragging");
+  trackElement.setPointerCapture(event.pointerId);
+});
+
+trackElement.addEventListener("pointermove", event => {
+  if (!isDragging || event.pointerId !== dragPointer) return;
+
+  dragDistance = event.clientX - startX;
+
+  if (Math.abs(dragDistance) > 4) {
+    event.preventDefault();
+    trackElement.scrollLeft = startScroll - dragDistance;
+  }
+});
+
+function finishDrag() {
+  if (!isDragging) return;
+
+  isDragging = false;
+  trackElement.classList.remove("dragging");
+
+  if (Math.abs(dragDistance) > 35) {
+    suppressClick = true;
+
+    if (current === panels.length - 1 && dragDistance < 0) {
+      goTo(0);
+    } else if (current === 0 && dragDistance > 0) {
+      goTo(panels.length - 1);
+    } else {
+      let nearest = 0;
+      let smallestDistance = Infinity;
+
+      panels.forEach((panel, i) => {
+        const distance = Math.abs(panel.offsetLeft - trackElement.scrollLeft);
+
+        if (distance < smallestDistance) {
+          smallestDistance = distance;
+          nearest = i;
+        }
+      });
+
+      goTo(nearest);
+    }
+  }
+
+  dragPointer = null;
+}
+
+trackElement.addEventListener("pointerup", finishDrag);
+trackElement.addEventListener("pointercancel", finishDrag);
+
+trackElement.addEventListener("click", event => {
+  if (suppressClick) {
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick = false;
+  }
+}, true);
+
+const exhibits = {
+  painting: {
+    meta: "EXHIBIT 01 · VISUAL MEMES",
+    title: "A picture, a thousand meanings",
+    description:
+      "Memes use images as their visual foundation. A facial expression, a scene, or even a work of art can be transformed into a new message through context and interpretation. Like traditional visual art, memes communicate through imagery, composition, and symbolism, but they do so in a language shaped by internet culture.",
+    question:
+      "Can an ordinary image become art simply because of how we interpret it?"
+  },
+
+  writing: {
+    meta: "EXHIBIT 02 · CAPTION CULTURE",
+    title: "When words become the punchline",
+    description:
+      "Captions give memes their voice. A few carefully chosen words can transform an image into humor, criticism, or a relatable observation. Through language, people express shared experiences and create meanings that others can immediately recognize.",
+    question:
+      "How can a few words change the entire meaning of an image?"
+  },
+
+  photography: {
+    meta: "EXHIBIT 03 · IMAGE MACROS",
+    title: "The art of the remix",
+    description:
+      "An existing photograph can be reused, edited, and reinterpreted in countless ways. The original image may remain the same, but its meaning changes depending on the caption, context, and audience. This process shows how creativity can emerge from transforming something that already exists.",
+    question:
+      "When does borrowing and transforming an image become a creative act?"
+  },
+
+  film: {
+    meta: "EXHIBIT 04 · VIDEO MEMES",
+    title: "Humor in motion",
+    description:
+      "Video memes combine movement, timing, sound, and editing to create meaning. A short clip can become a recognizable reaction, a cultural reference, or a form of commentary. Their popularity shows how audiovisual expression continues to evolve in digital spaces.",
+    question:
+      "What makes a short video memorable enough to become part of internet culture?"
+  }
+};
+
+const modal = document.getElementById("exhibitModal");
+const modalImage = document.getElementById("modalImage");
+const videoSource = modalVideo.querySelector("source");
+
+document.querySelectorAll("[data-exhibit]").forEach(button => {
+  button.addEventListener("click", () => {
+    const item = exhibits[button.dataset.exhibit];
+    if (!item) return;
+
+    const clickedImage = button.querySelector("img");
+
+    const imageURL = clickedImage
+      ? clickedImage.currentSrc || clickedImage.src
+      : "";
+
+    document.getElementById("modalMeta").textContent = item.meta;
+    document.getElementById("modalTitle").textContent = item.title;
+    document.getElementById("modalDescription").textContent = item.description;
+    document.getElementById("modalQuestion").textContent = item.question;
+
+    modalVideo.pause();
+    modalVideo.currentTime = 0;
+
+    if (button.dataset.exhibit === "film") {
+      modalImage.hidden = true;
+      modalVideo.hidden = false;
+      modalVideo.poster = imageURL;
+
+      videoSource.src = "film-preview.mp4";
+      modalVideo.load();
+    } else {
+      modalVideo.hidden = true;
+      modalImage.hidden = false;
+      modalImage.src = imageURL;
+      modalImage.alt = clickedImage ? clickedImage.alt : item.title;
+    }
+
+    modal.classList.add("open");
+  });
+});
+
+function closeModal() {
+  modalVideo.pause();
+  modalVideo.currentTime = 0;
+  modal.classList.remove("open");
+  resumeMusicAfterFilm();
+}
+
+document.getElementById("closeModal").addEventListener(
+  "click",
+  closeModal
+);
+
+modal.addEventListener("click", event => {
+  if (event.target === modal) closeModal();
+});
+
+document.addEventListener("keydown", event => {
+  if (modal.classList.contains("open")) return;
+  if (reflection.open) return;
+
+  if (event.key === "ArrowRight") goTo(current + 1);
+  if (event.key === "ArrowLeft") goTo(current - 1);
+
+  if (event.key === "Escape") closeModal();
+});
+
+let resizeFrame;
+
+const resizeObserver = new ResizeObserver(() => {
+  cancelAnimationFrame(resizeFrame);
+
+  resizeFrame = requestAnimationFrame(() => {
+    sizeGalleryCanvases();
+
+    trackElement.scrollTo({
+      left: panels[current].offsetLeft,
+      behavior: "instant"
+    });
+
+    updateRoom(current);
+  });
+});
+
+resizeObserver.observe(trackElement);
+
+window.addEventListener("orientationchange", () => {
+  setTimeout(() => {
+    sizeGalleryCanvases();
+
+    trackElement.scrollTo({
+      left: panels[current].offsetLeft,
+      behavior: "instant"
+    });
+  }, 100);
+});
+
+const reflection = document.getElementById("reflection");
+
+document.getElementById("openReflection").addEventListener(
+  "click",
+  () => reflection.showModal()
+);
+
+updateRoom(0);
+</script>
+</body>
+</html>
